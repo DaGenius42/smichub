@@ -1,9 +1,14 @@
 {
-  "appId": "org.smichub.app",
+  "appId": "org.smichub",
   "appName": "Griffin Hub",
   "webDir": "www",
   "server": {
     "url": "https://smichub.org",
     "cleartext": true
+  },
+  "assets": {
+    "icon": {
+      "src": "./icon.png"
+    }
   }
 }
