@@ -19,6 +19,7 @@
   },
   "homepage": "https://github.com/DaGenius42/smichub#readme",
   "dependencies": {
+    "@capacitor/android": "^8.6.3",
     "@capacitor/cli": "^8.6.3",
     "@capacitor/core": "^8.6.3"
   }

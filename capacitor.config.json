@@ -1,0 +1,9 @@
+{
+  "appId": "org.smichub.app",
+  "appName": "Griffin Hub",
+  "webDir": "www",
+  "server": {
+    "url": "https://smichub.org",
+    "cleartext": true
+  }
+}
