@@ -1,6 +1,7 @@
 from django.contrib import admin
-from .models import Post, News, House, Comments, CustomUser, Vote, Price, Notification
+from .models import Post, News, House, Comments, CustomUser, Vote, Price, Notification, UserNotificationSetting
 # Register your models here.
+admin.site.register(UserNotificationSetting)
 admin.site.register(Post)
 admin.site.register(House)
 admin.site.register(Comments)

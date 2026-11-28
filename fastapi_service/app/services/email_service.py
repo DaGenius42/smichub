@@ -1,21 +1,18 @@
-import asyncio
+# services/email_service.py
 import resend
-from core.config import RESEND_API_KEY, MAIL_FROM
-from templates.notification_email import build_notification_email
 
-resend.api_key = RESEND_API_KEY
+resend.api_key = "你的RESEND_API_KEY"
 
 async def send_notification_email(recipient_email: str, interaction_type: str, post_url: str):
-    subject = f"Griffin Hub — {interaction_type}"
-    html, text = build_notification_email(interaction_type, post_url)
-
-    await asyncio.to_thread(
-        resend.Emails.send,
-        {
-            "from": MAIL_FROM,
-            "to": [recipient_email],
-            "subject": subject,
-            "html": html,
-            "text": text,
+    try:
+        print(f"✅ 开始发送邮件，收件人：{recipient_email}")
+        params = {
+            "from": "你验证过的发件邮箱@xxx.com", # 重点！Resend要求这个域名提前验证
+            "to": recipient_email,
+            "subject": interaction_type,
+            "html": f"<p>有人评论你的帖子：<a href='{post_url}'>{post_url}</a></p>"
         }
-    )
+        result = resend.Emails.send(params)
+        print(f"✅ Resend 发送成功！返回结果：{result}")
+    except Exception as e:
+        print(f"❌ Resend发送出错: {repr(e)}")
