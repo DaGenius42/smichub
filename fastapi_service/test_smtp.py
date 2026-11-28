@@ -1,25 +1,26 @@
-# test_smtp.py
 import os
-import smtplib
-from email.mime.text import MIMEText
+import requests
 from dotenv import load_dotenv
 
 load_dotenv()
+RESEND_API_KEY = os.getenv("RESEND_API_KEY")
+RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL")
+TO_EMAIL = "270005@bjsmicschool.com"
 
-MAIL_USERNAME = os.getenv("MAIL_USERNAME")
-MAIL_PASSWORD = os.getenv("MAIL_PASSWORD")
-MAIL_SERVER = os.getenv("MAIL_SERVER")
-MAIL_PORT = int(os.getenv("MAIL_PORT"))
+def test():
+    auth_str = f"Bearer {RESEND_API_KEY}"
+    headers = {
+        "Authorization": auth_str.encode("ascii").decode("ascii"),
+        "Content-Type": "application/json"
+    }
+    payload = {
+        "from": RESEND_FROM_EMAIL,
+        "to": TO_EMAIL,
+        "subject": "Test Email",
+        "html": "<p>Hello test</p>"
+    }
+    r = requests.post("https://api.resend.com/emails", json=payload, headers=headers)
+    print(r.status_code, r.text)
 
-msg = MIMEText("This is a raw SMTP test.")
-msg["Subject"] = "Raw SMTP Test"
-msg["From"] = MAIL_USERNAME
-msg["To"] = MAIL_USERNAME
-
-try:
-    with smtplib.SMTP_SSL(MAIL_SERVER, MAIL_PORT) as server:
-        server.login(MAIL_USERNAME, MAIL_PASSWORD)
-        server.send_message(msg)
-    print("✅ Success! Email sent.")
-except Exception as e:
-    print(f"❌ Error: {e}")
+if __name__ == "__main__":
+    test()
