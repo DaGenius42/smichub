@@ -1,0 +1,25 @@
+{
+  "name": "smichub",
+  "version": "1.0.0",
+  "description": "山姆或者阿米🤔",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DaGenius42/smichub.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/DaGenius42/smichub/issues"
+  },
+  "homepage": "https://github.com/DaGenius42/smichub#readme",
+  "dependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3"
+  }
+}

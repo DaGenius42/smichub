@@ -5,3 +5,4 @@ fastapi
 fastapi-mail
 uvicorn
 requests
+resend[async]
