@@ -1048,5 +1048,52 @@
         });
     })();
     </script>
+    <script>
+    (function () {
+        'use strict';
+
+        var DEFAULT_MORE_TEXT = 'Show more';
+        var DEFAULT_LESS_TEXT = 'Show less';
+
+        function initShowMore() {
+            var excerpts = document.querySelectorAll('.post-excerpt');
+            for (var i = 0; i < excerpts.length; i++) {
+                var el = excerpts[i];
+                if (el.getAttribute('data-show-more-ready') === '1') { continue; }
+                el.setAttribute('data-show-more-ready', '1');
+
+                // Only add the toggle when the content is actually clipped.
+                if (el.scrollHeight - el.clientHeight <= 1) { continue; }
+
+                el.classList.add('is-clamped');
+
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'show-more-btn';
+                btn.setAttribute('aria-expanded', 'false');
+
+                var moreText = el.getAttribute('data-show-more-text') || DEFAULT_MORE_TEXT;
+                var lessText = el.getAttribute('data-show-less-text') || DEFAULT_LESS_TEXT;
+                btn.textContent = moreText;
+
+                btn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var expanded = el.classList.toggle('is-expanded');
+                    btn.textContent = expanded ? lessText : moreText;
+                    btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                });
+
+                el.insertAdjacentElement('afterend', btn);
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initShowMore);
+        } else {
+            initShowMore();
+        }
+    })();
+    </script>
 </body>
 </html>

@@ -13,6 +13,15 @@
     --radius-large: 22px;
     --radius-medium: 14px;
     --page-width: 1120px;
+
+    /* Post image sizing: displayed width = max(minimum, a fraction of the post width).
+       Keeps images from filling the desktop card while staying readable on phones. */
+    --post-image-min: 160px;
+    --post-image-ratio: 33.333%;
+
+    /* Post excerpt collapse: content taller than this is clipped with a "Show more" toggle. */
+    --post-excerpt-max-height: 8em;
+    --post-excerpt-fade: 2em;
 }
 
 * {
@@ -340,6 +349,36 @@ select:focus {
 .post-excerpt {
     margin: 0;
     color: #4c556c;
+    max-height: var(--post-excerpt-max-height);
+    overflow: hidden;
+}
+
+/* Clipped excerpt fades out at the bottom (background-agnostic via mask). */
+.post-excerpt.is-clamped {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - var(--post-excerpt-fade)), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - var(--post-excerpt-fade)), transparent 100%);
+}
+
+.post-excerpt.is-expanded {
+    max-height: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+.show-more-btn {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--brand);
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.show-more-btn:hover {
+    text-decoration: underline;
 }
 
 .post-footer {
@@ -1246,45 +1285,18 @@ select:focus {
     margin-top: 18px;
 }
 
+/* Size each post image to max(minimum, 1/3 of the post width) so a single
+   picture never fills the whole desktop card, while staying readable on phones.
+   The whole image is shown (contain) instead of being cropped. */
 .post-attachment img {
     display: block;
-    width: 100%;
-    max-height: 90vw;
-    object-fit: cover;
+    width: max(var(--post-image-min), var(--post-image-ratio));
+    max-width: 100%;
+    height: auto;
+    object-fit: contain;
     border-radius: 12px;
     border: 1px solid var(--border);
     background: var(--surface-soft);
-}
-
-/* On the post detail page, show the whole picture scaled down to fit */
-/* Desktop: image fills the full detail card width */
-.detail-card .post-attachment img {
-    width: 100%;
-    height: auto;
-    max-width: 100%;
-    /* max-height: 70vh; */
-    object-fit: contain;
-    margin: 0 auto;
-}
-
-/* On phones, size the detail-page image to ~90% of the screen width,
-   breaking out of the card padding but leaving small, even side margins */
-@media (max-width: 768px) {
-    .detail-card .post-attachment img {
-        width: 90vw;
-        max-width: none;
-        margin: 0 calc(50% - 45vw);
-    }
-    .post-attachment img {
-    display: block;
-    width: 100%;
-    max-height: 420px;
-    object-fit: cover;
-    /* border-radius: 12px; */
-    border: 1px hidden var(--border);
-    background: var(--surface);
-    }
-
 }
 
 .standings-container {
