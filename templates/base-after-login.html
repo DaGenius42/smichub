@@ -1057,8 +1057,8 @@
 
         function initShowMore() {
             var excerpts = document.querySelectorAll('.post-excerpt');
-            for (var i = 0; i < excerpts.length; i++) {
-                var el = excerpts[i];
+            for (let i = 0; i < excerpts.length; i++) {
+                const el = excerpts[i];
                 if (el.getAttribute('data-show-more-ready') === '1') { continue; }
                 el.setAttribute('data-show-more-ready', '1');
 
@@ -1067,19 +1067,21 @@
 
                 el.classList.add('is-clamped');
 
-                var btn = document.createElement('button');
+                const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'show-more-btn';
                 btn.setAttribute('aria-expanded', 'false');
 
-                var moreText = el.getAttribute('data-show-more-text') || DEFAULT_MORE_TEXT;
-                var lessText = el.getAttribute('data-show-less-text') || DEFAULT_LESS_TEXT;
+                const moreText = el.getAttribute('data-show-more-text') || DEFAULT_MORE_TEXT;
+                const lessText = el.getAttribute('data-show-less-text') || DEFAULT_LESS_TEXT;
                 btn.textContent = moreText;
 
+                // const/let are block-scoped, so each listener closes over its
+                // OWN excerpt/button instead of sharing the loop's last value.
                 btn.addEventListener('click', function (e) {
                     e.preventDefault();
                     e.stopPropagation();
-                    var expanded = el.classList.toggle('is-expanded');
+                    const expanded = el.classList.toggle('is-expanded');
                     btn.textContent = expanded ? lessText : moreText;
                     btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
                 });
