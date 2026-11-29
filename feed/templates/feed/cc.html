@@ -10,14 +10,18 @@
         <p class="muted">Care and Cure</p>
     </div>
 
-    <!-- Duty Sign-up Table -->
+    <!-- SnackBar Sign-up Table -->
     <section class="charity-section signup-section">
         <div class="section-header">
-            <h2>📅 Duty Sign-up</h2>
+            <h2>📅 SnackBar Sign-Up</h2>
             <span class="badge">Max {{ max_per_slot }} / slot</span>
         </div>
         <div class="signup-table-wrap">
             <table class="signup-table">
+                <colgroup>
+                    <col class="col-label">
+                    <col class="col-day" span="5">
+                </colgroup>
                 <thead>
                     <tr>
                         <th></th>
@@ -29,13 +33,13 @@
                 <tbody>
                     {% for row in signup_rows %}
                         <tr>
-                            <th class="slot-label">{{ row.label }}</th>
+                            <th class="slot-label"><span class="slot-name">{{ row.label }}</span><span class="slot-time">{{ row.time }}</span></th>
                             {% for cell in row.cells %}
                                 <td class="signup-cell{% if request.user.username in cell.names %} is-mine{% endif %}{% if cell.names|length >= max_per_slot %} is-full{% endif %}"
                                     data-day="{{ cell.day }}" data-slot="{{ row.slot }}">
                                     <div class="cell-names">
                                         {% for name in cell.names %}
-                                            <span class="cell-name{% if name == request.user.username %} is-me{% endif %}">{{ name }}</span>
+                                            <span class="cell-name{% if name == request.user.username %} is-me{% endif %}" title="{{ name }}">{{ name }}</span>
                                         {% empty %}
                                             <span class="cell-empty">—</span>
                                         {% endfor %}
@@ -215,6 +219,7 @@
             names.forEach(function (name) {
                 const span = document.createElement('span');
                 span.className = 'cell-name';
+                span.title = name;
                 if (name === currentUsername) { span.classList.add('is-me'); }
                 span.textContent = name;
                 container.appendChild(span);

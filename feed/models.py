@@ -188,9 +188,13 @@ class CharitySlot(models.Model):
         ("fri", "Fri"),
     ]
     SLOT_CHOICES = [
-        ("lunch", "Lunch (11:50-12:20)"),
-        ("club", "Club (3:50-4:50)"),
+        ("lunch", "Lunch"),
+        ("club", "Club"),
     ]
+    SLOT_TIMES = {
+        "lunch": "11:50-12:20",
+        "club": "3:50-4:50",
+    }
 
     day = models.CharField(max_length=3, choices=DAY_CHOICES)
     slot = models.CharField(max_length=10, choices=SLOT_CHOICES)

@@ -2144,10 +2144,17 @@ select:focus {
 
 .signup-table {
     width: 100%;
-    min-width: 620px;
     border-collapse: collapse;
     table-layout: fixed;
     margin-top: 4px;
+}
+
+.signup-table .col-label {
+    width: 170px;
+}
+
+.signup-table .col-day {
+    width: auto;
 }
 
 .signup-table th,
@@ -2166,12 +2173,21 @@ select:focus {
 }
 
 .signup-table .slot-label {
-    width: 170px;
     background: var(--surface-soft);
-    font-weight: 700;
-    font-size: 0.9rem;
     color: var(--text);
     white-space: nowrap;
+}
+
+.slot-name {
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+.slot-time {
+    margin-left: 6px;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 500;
 }
 
 .signup-cell {
@@ -2260,12 +2276,48 @@ select:focus {
 }
 
 @media (max-width: 640px) {
+    .signup-table .col-label {
+        width: 80px;
+    }
+
     .signup-table th,
     .signup-table td {
-        padding: 8px 6px;
+        padding: 6px 3px;
     }
+
+    .signup-table thead th {
+        font-size: 0.72rem;
+        padding: 6px 2px;
+    }
+
+    .signup-table .slot-label {
+        white-space: normal;
+    }
+
+    .slot-name {
+        display: block;
+        font-size: 0.75rem;
+        line-height: 1.2;
+    }
+
+    .slot-time {
+        display: block;
+        margin-left: 0;
+        font-size: 0.66rem;
+        line-height: 1.2;
+    }
+
+    .signup-cell {
+        min-height: 44px;
+    }
+
     .cell-name {
-        font-size: 0.78rem;
-        padding: 1px 6px;
+        font-size: 0.68rem;
+        padding: 1px 3px;
+        border-radius: 8px;
+    }
+
+    .cell-empty {
+        font-size: 0.75rem;
     }
 }

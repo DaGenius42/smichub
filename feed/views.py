@@ -204,7 +204,12 @@ def build_charity_signup_rows():
             {"day": day, "names": signups.get((day, slot_key), [])}
             for day, _ in CharitySlot.DAY_CHOICES
         ]
-        rows.append({"slot": slot_key, "label": slot_label, "cells": cells})
+        rows.append({
+            "slot": slot_key,
+            "label": slot_label,
+            "time": CharitySlot.SLOT_TIMES.get(slot_key, ""),
+            "cells": cells,
+        })
     return rows
 
 
