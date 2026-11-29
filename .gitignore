@@ -17,3 +17,5 @@ media/
 .DS_Store
 .vscode/
 node_modules/
+
+AGENTS.md
