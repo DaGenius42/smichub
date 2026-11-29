@@ -2131,3 +2131,141 @@ select:focus {
         font-size: 0.62rem;
     }
 }
+
+/* ============= CHARITY CLUB DUTY SIGN-UP TABLE ============= */
+.signup-section {
+    margin-bottom: 28px;
+}
+
+.signup-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.signup-table {
+    width: 100%;
+    min-width: 620px;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin-top: 4px;
+}
+
+.signup-table th,
+.signup-table td {
+    border: 1px solid var(--border);
+    padding: 10px 8px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.signup-table thead th {
+    background: var(--surface-soft);
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--text);
+}
+
+.signup-table .slot-label {
+    width: 170px;
+    background: var(--surface-soft);
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--text);
+    white-space: nowrap;
+}
+
+.signup-cell {
+    cursor: pointer;
+    min-height: 64px;
+    transition: background 160ms ease;
+}
+
+.signup-cell:hover {
+    background: var(--brand-soft);
+}
+
+.cell-names {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+}
+
+.cell-name {
+    max-width: 100%;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--brand-soft);
+    color: var(--brand-dark);
+    font-size: 0.85rem;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cell-name.is-me {
+    background: var(--brand);
+    color: #ffffff;
+}
+
+.cell-empty {
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.signup-cell.is-mine {
+    background: #eef2ff;
+    box-shadow: inset 0 0 0 2px var(--brand);
+}
+
+.signup-cell.flash-full {
+    animation: signupShake 0.4s ease;
+    background: #fee2e2;
+}
+
+@keyframes signupShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+}
+
+.signup-hint {
+    margin: 12px 0 0;
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+.signup-toast {
+    position: fixed;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    z-index: 200;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: #1f2937;
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    box-shadow: var(--shadow);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.signup-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 640px) {
+    .signup-table th,
+    .signup-table td {
+        padding: 8px 6px;
+    }
+    .cell-name {
+        font-size: 0.78rem;
+        padding: 1px 6px;
+    }
+}

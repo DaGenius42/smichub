@@ -10,6 +10,46 @@
         <p class="muted">Care and Cure</p>
     </div>
 
+    <!-- Duty Sign-up Table -->
+    <section class="charity-section signup-section">
+        <div class="section-header">
+            <h2>📅 Duty Sign-up</h2>
+            <span class="badge">Max {{ max_per_slot }} / slot</span>
+        </div>
+        <div class="signup-table-wrap">
+            <table class="signup-table">
+                <thead>
+                    <tr>
+                        <th></th>
+                        {% for day, label in signup_days %}
+                            <th>{{ label }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in signup_rows %}
+                        <tr>
+                            <th class="slot-label">{{ row.label }}</th>
+                            {% for cell in row.cells %}
+                                <td class="signup-cell{% if request.user.username in cell.names %} is-mine{% endif %}{% if cell.names|length >= max_per_slot %} is-full{% endif %}"
+                                    data-day="{{ cell.day }}" data-slot="{{ row.slot }}">
+                                    <div class="cell-names">
+                                        {% for name in cell.names %}
+                                            <span class="cell-name{% if name == request.user.username %} is-me{% endif %}">{{ name }}</span>
+                                        {% empty %}
+                                            <span class="cell-empty">—</span>
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="muted signup-hint">Click a cell to sign up · click again to cancel · max {{ max_per_slot }} per slot</p>
+    </section>
+
     <!-- Two Column Layout -->
     <div class="charity-grid">
         <!-- Left Column: Products + Xiao Jia -->
@@ -132,4 +172,102 @@
         </aside>
     </div>
 </div>
+
+<script>
+(function () {
+    'use strict';
+
+    const currentUsername = "{{ request.user.username|escapejs }}";
+    const maxPerSlot = {{ max_per_slot }};
+    const toggleUrl = "{% url 'feed:charity_toggle' %}";
+
+    function getCookie(name) {
+        const match = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+        return match ? decodeURIComponent(match.pop()) : '';
+    }
+
+    function getCsrfToken() {
+        const cookie = getCookie('csrftoken');
+        if (cookie) { return cookie; }
+        const input = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        return input ? input.value : '';
+    }
+
+    function toast(msg) {
+        const t = document.createElement('div');
+        t.className = 'signup-toast';
+        t.textContent = msg;
+        document.body.appendChild(t);
+        requestAnimationFrame(function () { t.classList.add('show'); });
+        setTimeout(function () { t.classList.remove('show'); }, 2000);
+        setTimeout(function () { if (t.parentNode) { t.parentNode.removeChild(t); } }, 2400);
+    }
+
+    function renderCell(cell, names) {
+        const container = cell.querySelector('.cell-names');
+        container.innerHTML = '';
+        if (names.length === 0) {
+            const empty = document.createElement('span');
+            empty.className = 'cell-empty';
+            empty.textContent = '—';
+            container.appendChild(empty);
+        } else {
+            names.forEach(function (name) {
+                const span = document.createElement('span');
+                span.className = 'cell-name';
+                if (name === currentUsername) { span.classList.add('is-me'); }
+                span.textContent = name;
+                container.appendChild(span);
+            });
+        }
+        cell.classList.toggle('is-mine', names.indexOf(currentUsername) !== -1);
+        cell.classList.toggle('is-full', names.length >= maxPerSlot);
+    }
+
+    function flashFull(cell) {
+        cell.classList.add('flash-full');
+        setTimeout(function () { cell.classList.remove('flash-full'); }, 900);
+    }
+
+    function toggle(cell) {
+        const day = cell.getAttribute('data-day');
+        const slot = cell.getAttribute('data-slot');
+        fetch(toggleUrl, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCsrfToken(),
+                'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: 'day=' + encodeURIComponent(day) + '&slot=' + encodeURIComponent(slot)
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (data.error) { return; }
+            renderCell(cell, data.names || []);
+            if (data.status === 'full') {
+                flashFull(cell);
+                toast('This slot is full (' + maxPerSlot + '/' + maxPerSlot + ')');
+            }
+        })
+        .catch(function () {
+            toast('Something went wrong, please retry');
+        });
+    }
+
+    function init() {
+        const cells = document.querySelectorAll('.signup-cell');
+        for (let i = 0; i < cells.length; i++) {
+            cells[i].addEventListener('click', function () {
+                toggle(this);
+            });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+</script>
 {% endblock %}
