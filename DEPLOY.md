@@ -19,22 +19,16 @@ GitHub Actions 触发 .github/workflows/deploy.yml
 
 ## 一、代码贡献者（日常）
 
-```bash
-git add -A
-git commit -m "描述你的改动"
-git push origin main
-```
+fetch remote, pull, fix, push
 
 push 完成后，到 GitHub 仓库的 **Actions** 标签页可以看到部署进度和日志。
 部署失败时，点开那次运行看红色报错即可定位。
 
 ---
 
-## 二、服务器持有者（一次性初始化，只需做一次）
+## 二、服务器持有者（一次性git初始化）
 
 ### 1. 准备环境变量文件 `/etc/smichub.env`
-
-必须包含这几项（缺一不可）：
 
 ```bash
 SECRET_KEY=一串随机密钥          # 用下面的命令生成

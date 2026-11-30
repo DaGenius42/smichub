@@ -1,1 +1,4 @@
-山姆或者阿米🤔
+manage.py check
+git add.
+git commit
+chmod +x deploy.sh
