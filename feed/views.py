@@ -2,7 +2,7 @@ from django.shortcuts import redirect, render, get_object_or_404
 from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
-from .models import Post, News, House, Comments, CustomUser, Vote, Price, Notification
+from .models import Post, News, House, Comments, CustomUser, Vote, Price, Notification, CharitySlot
 from .forms import PostForm, CommentsForm, ProfileForm, VoteForm
 from django.core.exceptions import PermissionDenied 
 from django.views.decorators.http import require_POST
@@ -184,16 +184,34 @@ def edit_profile(request):
     return render(request, 'feed/edit_profile.html', {'form': form})
 
 @login_required
-def cc(request):
-    return render(request, 'feed/cc.html')
-
-@login_required
 def stuco(request):
     news = News.objects.all().order_by('-created_at')
     context = {
         'news': news,
     }
     return render(request, 'feed/stuco.html', context)
+
+
+def build_charity_signup_rows():
+    """Group CharitySlot rows into a (slot -> days) grid for the cc page."""
+    signups = {}
+    for day, slot, username in CharitySlot.objects.values_list("day", "slot", "user__username"):
+        signups.setdefault((day, slot), []).append(username)
+
+    rows = []
+    for slot_key, slot_label in CharitySlot.SLOT_CHOICES:
+        cells = [
+            {"day": day, "names": signups.get((day, slot_key), [])}
+            for day, _ in CharitySlot.DAY_CHOICES
+        ]
+        rows.append({
+            "slot": slot_key,
+            "label": slot_label,
+            "time": CharitySlot.SLOT_TIMES.get(slot_key, ""),
+            "cells": cells,
+        })
+    return rows
+
 
 @login_required
 def cc(request):
@@ -202,8 +220,39 @@ def cc(request):
     context = {
         'votes': votes,
         'prices': prices,
+        'signup_days': CharitySlot.DAY_CHOICES,
+        'signup_rows': build_charity_signup_rows(),
+        'max_per_slot': CharitySlot.MAX_PER_SLOT,
     }
     return render(request, 'feed/cc.html', context)
+
+
+@login_required
+@require_POST
+def charity_toggle(request):
+    """Add/remove the current user from a duty slot (max per slot enforced)."""
+    day = request.POST.get("day", "")
+    slot = request.POST.get("slot", "")
+
+    valid_days = dict(CharitySlot.DAY_CHOICES)
+    valid_slots = dict(CharitySlot.SLOT_CHOICES)
+    if day not in valid_days or slot not in valid_slots:
+        return JsonResponse({"error": "invalid slot"}, status=400)
+
+    qs = CharitySlot.objects.filter(day=day, slot=slot)
+    existing = qs.filter(user=request.user).first()
+
+    if existing:
+        existing.delete()
+        status = "removed"
+    elif qs.count() >= CharitySlot.MAX_PER_SLOT:
+        status = "full"
+    else:
+        CharitySlot.objects.create(day=day, slot=slot, user=request.user)
+        status = "added"
+
+    names = list(CharitySlot.objects.filter(day=day, slot=slot).values_list("user__username", flat=True))
+    return JsonResponse({"status": status, "names": names, "count": len(names)})
 
 @login_required
 def notifications(request):

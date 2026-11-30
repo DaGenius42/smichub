@@ -1048,5 +1048,135 @@
         });
     })();
     </script>
+    <script>
+    (function () {
+        'use strict';
+
+        var DEFAULT_MORE_TEXT = 'Show more';
+        var DEFAULT_LESS_TEXT = 'Show less';
+
+        // Shared floating "jump to bottom" arrow (only one per page).
+        let jumpArrow = null;
+        let jumpArrowCard = null;
+
+        function stickyHeaderHeight() {
+            const header = document.querySelector('.site-header');
+            return header ? header.offsetHeight : 0;
+        }
+
+        function bottomNavHeight() {
+            const nav = document.querySelector('.bottom-nav');
+            if (nav && window.getComputedStyle(nav).display !== 'none') {
+                return nav.offsetHeight;
+            }
+            return 0;
+        }
+
+        function scrollToCardTop(card) {
+            if (!card) { return; }
+            const y = card.getBoundingClientRect().top + window.scrollY - stickyHeaderHeight() - 12;
+            window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        }
+
+        function scrollToCardBottom(card) {
+            if (!card) { return; }
+            const y = card.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + bottomNavHeight() + 16;
+            window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        }
+
+        function getJumpArrow() {
+            if (!jumpArrow) {
+                jumpArrow = document.createElement('button');
+                jumpArrow.type = 'button';
+                jumpArrow.className = 'jump-to-bottom';
+                jumpArrow.setAttribute('aria-label', 'Jump to bottom of post');
+                jumpArrow.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>';
+                jumpArrow.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (jumpArrowCard) { scrollToCardBottom(jumpArrowCard); }
+                });
+                document.body.appendChild(jumpArrow);
+                jumpArrow.style.display = 'none';
+            }
+            return jumpArrow;
+        }
+
+        function showJumpArrow(card) {
+            jumpArrowCard = card;
+            getJumpArrow().style.display = 'grid';
+        }
+
+        function hideJumpArrow(card) {
+            if (jumpArrowCard === card) {
+                jumpArrowCard = null;
+                if (jumpArrow) { jumpArrow.style.display = 'none'; }
+            }
+        }
+
+        function initShowMore() {
+            var excerpts = document.querySelectorAll('.post-excerpt');
+            for (let i = 0; i < excerpts.length; i++) {
+                const el = excerpts[i];
+                if (el.getAttribute('data-show-more-ready') === '1') { continue; }
+                el.setAttribute('data-show-more-ready', '1');
+
+                // Only add the toggle when the content is actually clipped.
+                if (el.scrollHeight - el.clientHeight <= 1) { continue; }
+
+                el.classList.add('is-clamped');
+
+                const card = el.closest('.post-card');
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'show-more-btn';
+                btn.setAttribute('aria-expanded', 'false');
+
+                const moreText = el.getAttribute('data-show-more-text') || DEFAULT_MORE_TEXT;
+                const lessText = el.getAttribute('data-show-less-text') || DEFAULT_LESS_TEXT;
+                btn.textContent = moreText;
+
+                // const/let are block-scoped, so each listener closes over its
+                // OWN excerpt/button instead of sharing the loop's last value.
+                btn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const expanded = el.classList.toggle('is-expanded');
+                    btn.textContent = expanded ? lessText : moreText;
+                    btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+
+                    if (expanded) {
+                        // Arrow visibility is driven by the IntersectionObserver below.
+                    } else {
+                        hideJumpArrow(card);
+                        scrollToCardTop(card);
+                    }
+                });
+
+                el.insertAdjacentElement('afterend', btn);
+
+                // While this post is expanded and its "Show less" button is below
+                // the viewport, surface a floating arrow that jumps to the bottom.
+                if (card && 'IntersectionObserver' in window) {
+                    const io = new IntersectionObserver(function (entries) {
+                        entries.forEach(function (entry) {
+                            const below = !entry.isIntersecting && entry.boundingClientRect.top > 0;
+                            if (below) { showJumpArrow(card); }
+                            else { hideJumpArrow(card); }
+                        });
+                    }, { threshold: 0 });
+                    io.observe(btn);
+                }
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initShowMore);
+        } else {
+            initShowMore();
+        }
+    })();
+    </script>
 </body>
 </html>

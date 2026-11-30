@@ -18,6 +18,7 @@ urlpatterns = [
     path('users/search/', views.search_users, name='search_users'),
     path('accounts/signup/', views.signup, name='signup'),
     path('cc/', views.cc, name='cc'),
+    path('cc/toggle/', views.charity_toggle, name='charity_toggle'),
     path('stuco/', views.stuco, name='stuco'),
     path('notifications/', views.notifications, name='notifications'),
     path('house_standings/', views.house_standings, name='house_standings'),

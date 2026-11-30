@@ -25,7 +25,7 @@
                         </h2>
 
                         <p class="post-excerpt">
-                            {{ news_item.body | truncatechars:600 }}
+                            {{ news_item.body }}
                         </p>
                         {% if news_item.file_attached and news_item.is_image %}
                             <div class="post-attachment">

@@ -175,6 +175,48 @@ class Price(models.Model):
         return self.thumbs.count()
 
 
+class CharitySlot(models.Model):
+    """A single sign-up in the Charity Club duty schedule (lunch / club)."""
+
+    MAX_PER_SLOT = 2
+
+    DAY_CHOICES = [
+        ("mon", "Mon"),
+        ("tue", "Tue"),
+        ("wed", "Wed"),
+        ("thu", "Thu"),
+        ("fri", "Fri"),
+    ]
+    SLOT_CHOICES = [
+        ("lunch", "Lunch"),
+        ("club", "Club"),
+    ]
+    SLOT_TIMES = {
+        "lunch": "11:50-12:20",
+        "club": "3:50-4:50",
+    }
+
+    day = models.CharField(max_length=3, choices=DAY_CHOICES)
+    slot = models.CharField(max_length=10, choices=SLOT_CHOICES)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="charity_slots",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["day", "slot", "user"],
+                name="unique_charity_slot_signup",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} · {self.get_day_display()} {self.get_slot_display()}"
+
+
 class Notification(models.Model):
     """A single alert shown to a user on the notifications page."""
 

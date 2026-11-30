@@ -43,7 +43,7 @@
                         </div>
 
                         <h2 class="post-title">{{ post.title }}</h2>
-                        <p class="post-excerpt">{{ post.body|truncatechars:200 }}</p>
+                        <p class="post-excerpt">{{ post.body }}</p>
 
                         {% if post.file_attached and post.is_image %}
                             <div class="post-attachment">

@@ -13,6 +13,15 @@
     --radius-large: 22px;
     --radius-medium: 14px;
     --page-width: 1120px;
+
+    /* Post image sizing: displayed width = max(minimum, a fraction of the post width).
+       Keeps images from filling the desktop card while staying readable on phones. */
+    --post-image-min: 160px;
+    --post-image-ratio: 33.333%;
+
+    /* Post excerpt collapse: content taller than this is clipped with a "Show more" toggle. */
+    --post-excerpt-max-height: 8em;
+    --post-excerpt-fade: 2em;
 }
 
 * {
@@ -340,6 +349,68 @@ select:focus {
 .post-excerpt {
     margin: 0;
     color: #4c556c;
+    max-height: var(--post-excerpt-max-height);
+    overflow: hidden;
+}
+
+/* Clipped excerpt fades out at the bottom (background-agnostic via mask). */
+.post-excerpt.is-clamped {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - var(--post-excerpt-fade)), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - var(--post-excerpt-fade)), transparent 100%);
+}
+
+.post-excerpt.is-expanded {
+    max-height: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+.show-more-btn {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--brand);
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.show-more-btn:hover {
+    text-decoration: underline;
+}
+
+/* Floating "jump to post bottom" arrow, shown only while an expanded post's
+   "Show less" button is below the viewport. */
+.jump-to-bottom {
+    position: fixed;
+    right: 20px;
+    bottom: 24px;
+    z-index: 90;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--brand);
+    box-shadow: var(--shadow);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.jump-to-bottom:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgba(36, 45, 78, 0.16);
+}
+
+/* Keep the arrow clear of the fixed bottom nav on phones. */
+@media (max-width: 820px) {
+    .jump-to-bottom {
+        bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    }
 }
 
 .post-footer {
@@ -1246,45 +1317,18 @@ select:focus {
     margin-top: 18px;
 }
 
+/* Size each post image to max(minimum, 1/3 of the post width) so a single
+   picture never fills the whole desktop card, while staying readable on phones.
+   The whole image is shown (contain) instead of being cropped. */
 .post-attachment img {
     display: block;
-    width: 100%;
-    max-height: 90vw;
-    object-fit: cover;
+    width: max(var(--post-image-min), var(--post-image-ratio));
+    max-width: 100%;
+    height: auto;
+    object-fit: contain;
     border-radius: 12px;
     border: 1px solid var(--border);
     background: var(--surface-soft);
-}
-
-/* On the post detail page, show the whole picture scaled down to fit */
-/* Desktop: image fills the full detail card width */
-.detail-card .post-attachment img {
-    width: 100%;
-    height: auto;
-    max-width: 100%;
-    /* max-height: 70vh; */
-    object-fit: contain;
-    margin: 0 auto;
-}
-
-/* On phones, size the detail-page image to ~90% of the screen width,
-   breaking out of the card padding but leaving small, even side margins */
-@media (max-width: 768px) {
-    .detail-card .post-attachment img {
-        width: 90vw;
-        max-width: none;
-        margin: 0 calc(50% - 45vw);
-    }
-    .post-attachment img {
-    display: block;
-    width: 100%;
-    max-height: 420px;
-    object-fit: cover;
-    /* border-radius: 12px; */
-    border: 1px hidden var(--border);
-    background: var(--surface);
-    }
-
 }
 
 .standings-container {
@@ -2085,5 +2129,195 @@ select:focus {
         min-width: 17px;
         height: 17px;
         font-size: 0.62rem;
+    }
+}
+
+/* ============= CHARITY CLUB DUTY SIGN-UP TABLE ============= */
+.signup-section {
+    margin-bottom: 28px;
+}
+
+.signup-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.signup-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin-top: 4px;
+}
+
+.signup-table .col-label {
+    width: 170px;
+}
+
+.signup-table .col-day {
+    width: auto;
+}
+
+.signup-table th,
+.signup-table td {
+    border: 1px solid var(--border);
+    padding: 10px 8px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.signup-table thead th {
+    background: var(--surface-soft);
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--text);
+}
+
+.signup-table .slot-label {
+    background: var(--surface-soft);
+    color: var(--text);
+    white-space: nowrap;
+}
+
+.slot-name {
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+.slot-time {
+    margin-left: 6px;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.signup-cell {
+    cursor: pointer;
+    min-height: 64px;
+    transition: background 160ms ease;
+}
+
+.signup-cell:hover {
+    background: var(--brand-soft);
+}
+
+.cell-names {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+}
+
+.cell-name {
+    max-width: 100%;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--brand-soft);
+    color: var(--brand-dark);
+    font-size: 0.85rem;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cell-name.is-me {
+    background: var(--brand);
+    color: #ffffff;
+}
+
+.cell-empty {
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.signup-cell.is-mine {
+    background: #eef2ff;
+    box-shadow: inset 0 0 0 2px var(--brand);
+}
+
+.signup-cell.flash-full {
+    animation: signupShake 0.4s ease;
+    background: #fee2e2;
+}
+
+@keyframes signupShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+}
+
+.signup-hint {
+    margin: 12px 0 0;
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+.signup-toast {
+    position: fixed;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    z-index: 200;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: #1f2937;
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    box-shadow: var(--shadow);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.signup-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 640px) {
+    .signup-table .col-label {
+        width: 80px;
+    }
+
+    .signup-table th,
+    .signup-table td {
+        padding: 6px 3px;
+    }
+
+    .signup-table thead th {
+        font-size: 0.72rem;
+        padding: 6px 2px;
+    }
+
+    .signup-table .slot-label {
+        white-space: normal;
+    }
+
+    .slot-name {
+        display: block;
+        font-size: 0.75rem;
+        line-height: 1.2;
+    }
+
+    .slot-time {
+        display: block;
+        margin-left: 0;
+        font-size: 0.66rem;
+        line-height: 1.2;
+    }
+
+    .signup-cell {
+        min-height: 44px;
+    }
+
+    .cell-name {
+        font-size: 0.68rem;
+        padding: 1px 3px;
+        border-radius: 8px;
+    }
+
+    .cell-empty {
+        font-size: 0.75rem;
     }
 }
