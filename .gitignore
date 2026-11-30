@@ -4,12 +4,18 @@ __pycache__/
 .venv/
 venv/
 
+# 数据库（本地库与备份一律不提交）
 db.sqlite3
 db.sqlite3-*
+db.sqlite3.backup
 *.sqlite3
+*.sqlite3.bak
+*.sqlite3.backup
 
+# 静态文件与用户上传
 staticfiles/
 media/
+uploads/
 
 .env
 *.env

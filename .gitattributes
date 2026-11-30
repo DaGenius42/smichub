@@ -1,0 +1,4 @@
+# 强制脚本与 CI 文件使用 LF 换行，避免在 Windows 上编辑后带到 Linux 执行报错
+*.sh    text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf

@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -20,12 +21,23 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-!29d^t=%db&g*dbn&l2j45c4@a)flxr6o4nsj6#%vfpvqf%p59'
+# 生产环境必须通过环境变量 SECRET_KEY 提供（放在服务器的 /etc/smichub.env 里）。
+# 下面的默认值仅供本地开发使用，绝不能用于生产。
+SECRET_KEY = os.environ.get(
+    "SECRET_KEY",
+    "django-insecure-!29d^t=%db&g*dbn&l2j45c4@a)flxr6o4nsj6#%vfpvqf%p59",
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# 生产环境在 /etc/smichub.env 里设置 DEBUG=False
+DEBUG = os.environ.get("DEBUG", "True").lower() in ("1", "true", "yes", "on")
 
-ALLOWED_HOSTS = ['*']  # dev only: allow access from any host on the LAN
+# 生产环境用逗号分隔，例如 ALLOWED_HOSTS=smichub.org,www.smichub.org
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.environ.get("ALLOWED_HOSTS", "*").split(",")
+    if h.strip()
+]
 
 
 # Application definition
@@ -118,6 +130,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # Media files (user uploads: photos, attachments)
 MEDIA_URL = '/media/'
