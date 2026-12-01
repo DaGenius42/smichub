@@ -149,7 +149,8 @@ ENVEOF"
 else
   ok "已存在"
   NEED_PATCH=0
-  grep -qE '^SECRET_KEY='   "$ENV_FILE" || NEED_PATCH=1
+  # 服务器历史上用的是 DJANGO_SECRET_KEY，两种名字都算已配置
+  grep -qE '^(SECRET_KEY|DJANGO_SECRET_KEY)=' "$ENV_FILE" || NEED_PATCH=1
   grep -qE '^DEBUG='        "$ENV_FILE" || NEED_PATCH=1
   grep -qE '^ALLOWED_HOSTS=' "$ENV_FILE" || NEED_PATCH=1
 
@@ -157,7 +158,7 @@ else
     ENV_BAK="$ENV_FILE.bak.$(date +%Y%m%d-%H%M%S)"
     warn "缺少必要配置项，先备份再补齐：$ENV_BAK"
     act cp -a "$ENV_FILE" "$ENV_BAK"
-    if ! grep -qE '^SECRET_KEY=' "$ENV_FILE"; then
+    if ! grep -qE '^(SECRET_KEY|DJANGO_SECRET_KEY)=' "$ENV_FILE"; then
       SECRET_TO_USE="${OLD_SECRET:-$(gen_secret)}"
       info "追加 SECRET_KEY"
       act bash -c "printf '\nSECRET_KEY=%s\n' '${SECRET_TO_USE}' >> '${ENV_FILE}'"

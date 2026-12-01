@@ -27,6 +27,8 @@ NOTIFY_SERVICE="${NOTIFY_SERVICE:-smichub-notify}"  # FastAPI 邮件服务（可
 BRANCH="${BRANCH:-main}"
 BACKUP_KEEP="${BACKUP_KEEP:-10}"              # 保留最近多少份数据库备份
 HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:8000/}"
+# gunicorn 只监听 127.0.0.1，且 ALLOWED_HOSTS 不含 127.0.0.1，所以健康检查必须带 Host 头
+HEALTH_HOST="${HEALTH_HOST:-}"
 SKIP_RESTART=0
 [[ "${1:-}" == "--no-restart" ]] && SKIP_RESTART=1
 
@@ -138,7 +140,9 @@ set +a
 if [[ "${DEBUG:-}" =~ ^(1|true|True|TRUE|yes|on)$ ]]; then
   warn "DEBUG=${DEBUG}，生产环境应为 DEBUG=False"
 fi
-[[ -n "${SECRET_KEY:-}" ]] || warn "SECRET_KEY 为空，settings.py 会退回内置开发密钥"
+if [[ -z "${SECRET_KEY:-}" && -z "${DJANGO_SECRET_KEY:-}" ]]; then
+  warn "SECRET_KEY / DJANGO_SECRET_KEY 都为空，settings.py 会退回内置开发密钥"
+fi
 
 # ---------------------------------------------------------------- 4. 依赖
 step "5/9 安装 Python 依赖"
@@ -190,15 +194,18 @@ else
   fi
 
   if command -v curl >/dev/null 2>&1; then
+    if [[ -z "$HEALTH_HOST" ]]; then
+      if [[ -n "${ALLOWED_HOSTS:-}" ]]; then HEALTH_HOST="${ALLOWED_HOSTS%%,*}"; else HEALTH_HOST="smichub.org"; fi
+    fi
     for i in 1 2 3 4 5 6; do
-      code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$HEALTH_URL" 2>/dev/null || echo 000)"
+      code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H "Host: ${HEALTH_HOST}" "$HEALTH_URL" 2>/dev/null || echo 000)"
       case "$code" in
         200|301|302|303|307|308)
-          ok "本地健康检查 HTTP ${code}（${HEALTH_URL}）"
+          ok "本地健康检查 HTTP ${code}（Host: ${HEALTH_HOST}）"
           break
           ;;
       esac
-      (( i == 6 )) && die "健康检查失败：$HEALTH_URL 返回 $code"
+      (( i == 6 )) && die "健康检查失败：$HEALTH_URL 返回 $code（Host: ${HEALTH_HOST}）"
       sleep 3
     done
   fi

@@ -21,11 +21,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-# 生产环境必须通过环境变量 SECRET_KEY 提供（放在服务器的 /etc/smichub.env 里）。
+# 生产环境必须通过环境变量提供（放在服务器的 /etc/smichub.env 里）。
+# 兼容两种变量名：SECRET_KEY（当前约定）/ DJANGO_SECRET_KEY（服务器历史沿用）。
 # 下面的默认值仅供本地开发使用，绝不能用于生产。
-SECRET_KEY = os.environ.get(
-    "SECRET_KEY",
-    "django-insecure-!29d^t=%db&g*dbn&l2j45c4@a)flxr6o4nsj6#%vfpvqf%p59",
+SECRET_KEY = (
+    os.environ.get("SECRET_KEY")
+    or os.environ.get("DJANGO_SECRET_KEY")
+    or "django-insecure-!29d^t=%db&g*dbn&l2j45c4@a)flxr6o4nsj6#%vfpvqf%p59"
 )
 
 # SECURITY WARNING: don't run with debug turned on in production!
@@ -37,6 +39,17 @@ ALLOWED_HOSTS = [
     h.strip()
     for h in os.environ.get("ALLOWED_HOSTS", "*").split(",")
     if h.strip()
+]
+
+# 走 https 反代（nginx）时 Django 会校验 Origin；www 与裸域之间跳转、以及
+# 反代改 Host 的场景需要显式信任这些来源，否则登录会报 CSRF 校验失败。
+CSRF_TRUSTED_ORIGINS = [
+    o.strip()
+    for o in os.environ.get(
+        "CSRF_TRUSTED_ORIGINS",
+        "https://smichub.org,https://www.smichub.org",
+    ).split(",")
+    if o.strip()
 ]
 
 
