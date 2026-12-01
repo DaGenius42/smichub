@@ -68,7 +68,9 @@ on_error() {
 trap 'on_error "$BASH_COMMAND"' ERR
 
 wait_active() {
-  local svc="$1" timeout="${2:-30}" deadline=$(( SECONDS + timeout ))
+  local svc="$1"
+  local secs="${2:-30}"
+  local deadline=$(( SECONDS + secs ))
   while (( SECONDS < deadline )); do
     systemctl is-active --quiet "$svc" && return 0
     sleep 1
