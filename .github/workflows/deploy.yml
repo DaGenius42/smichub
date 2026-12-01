@@ -1,26 +1,99 @@
 name: Deploy to production
 
+# 触发方式只有两种：
+#   1) push 到 main       → 自动部署（日常唯一需要做的事）
+#   2) 网页上 Run workflow → 手动重跑一次部署
 on:
   push:
     branches: [main]
-  workflow_dispatch: {}   # 在 GitHub 网页上可手动点“Run workflow”测试
+  workflow_dispatch: {}
 
+# 同一时间只允许一次部署，排队执行，避免两次 push 互相踩踏
 concurrency:
   group: production-deploy
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
+    name: Deploy
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - name: Deploy over SSH
+      - name: 校验部署 Secrets
+        id: check
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          set -u
+          missing=()
+          [[ -z "${SSH_HOST}" ]] && missing+=("SSH_HOST")
+          [[ -z "${SSH_USER}" ]] && missing+=("SSH_USER")
+          [[ -z "${SSH_PRIVATE_KEY}" ]] && missing+=("SSH_PRIVATE_KEY")
+          if (( ${#missing[@]} )); then
+            echo "::error title=缺少部署 Secrets::${missing[*]} 未配置，部署无法开始"
+            echo "到 Settings → Secrets and variables → Actions 补齐后重新运行；取值方式见 DEPLOY.md「二、4」"
+            exit 1
+          fi
+          echo "Secrets 齐全：${SSH_USER}@${SSH_HOST}"
+
+      - name: SSH 部署到服务器
+        id: deploy
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SSH_PORT || '22' }}
+          command_timeout: 15m
+          script_stop: true
+          # 用 POSIX sh 写最外层（不依赖远端登录 shell 是 bash），真正的逻辑在 bash 脚本里
           script: |
-            set -e
-            cd /var/www/SMICHUB
-            bash deploy-on-server.sh
+            DEPLOY_DIR=/var/www/SMICHUB
+
+            if [ ! -f "$DEPLOY_DIR/deploy-on-server.sh" ]; then
+              echo "ERROR: 服务器上找不到 $DEPLOY_DIR/deploy-on-server.sh"
+              echo "按 DEPLOY.md「二、2」做一次性转换：备份旧目录 → git clone → 恢复 db/media/venv"
+              exit 1
+            fi
+
+            bash "$DEPLOY_DIR/deploy-on-server.sh"
+
+      - name: 公网健康检查
+        if: steps.deploy.outcome == 'success'
+        run: |
+          set -u
+          url="https://smichub.org/"
+          for i in $(seq 1 10); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$url" || true)
+            case "$code" in
+              200|301|302|303|307|308)
+                echo "✔ $url → HTTP $code"
+                exit 0
+                ;;
+            esac
+            echo "第 $i/10 次：$url → HTTP ${code:-000}，6 秒后重试"
+            sleep 6
+          done
+          echo "::error title=站点健康检查失败::$url 无法访问（部署本身可能已成功，检查 nginx / 证书 / 防火墙）"
+          exit 1
+
+      - name: 部署摘要
+        if: always()
+        run: |
+          {
+            echo "### 部署结果：${JOB_STATUS}"
+            echo ""
+            echo "| 项目 | 值 |"
+            echo "|---|---|"
+            echo "| 提交 | \`${GITHUB_SHA:0:7}\` |"
+            echo "| 分支 | \`${GITHUB_REF_NAME}\` |"
+            echo "| 触发 | \`${GITHUB_EVENT_NAME}\` |"
+            echo "| 运行 | [查看日志](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}) |"
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          JOB_STATUS: ${{ job.status }}

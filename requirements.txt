@@ -1,7 +1,10 @@
+# Django 6.x 需要 Python >= 3.12（服务器 Python 过低时 pip 会在这里报错）
 Django==6.0.7
 Pillow==12.1.1
 gunicorn==26.0.0
 fastapi
+# fastapi_service（邮件通知）在 core/config.py、services/email_service.py 里 import dotenv
+python-dotenv
 fastapi-mail
 uvicorn
 requests

@@ -1,4 +1,21 @@
-manage.py check
-git add.
-git commit
-chmod +x deploy.sh
+# SMICHUB
+
+校园社区站（Django + FastAPI 通知服务）。
+
+## 本地开发
+
+```bash
+source .venv/bin/activate
+python manage.py migrate
+python manage.py runserver
+```
+
+## 部署
+
+**push 到 `main` 即自动部署到服务器**，不需要本机 rsync / ssh：
+
+```bash
+git add -A && git commit -m "..." && git push smichubb main
+```
+
+流程、一次性初始化、排错与回滚见 [DEPLOY.md](DEPLOY.md)。
