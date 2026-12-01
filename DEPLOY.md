@@ -57,6 +57,23 @@ push 完打开仓库 **Actions → Deploy to production** 看进度：
 
 ## 三、一次性初始化（服务器持有者，只做一次）
 
+> **推荐用脚本完成**（`bootstrap-server.sh`，幂等，先演练再执行）：
+>
+> ```bash
+> # 1) 传到服务器
+> scp bootstrap-server.sh root@smichub.org:/root/
+>
+> # 2) 演练：只检查现状、打印计划，不改任何东西
+> ssh root@smichub.org 'bash /root/bootstrap-server.sh'
+>
+> # 3) 执行：补 env、转 git 仓库、生成部署密钥、跑一次部署、打印要填的 Secrets
+> ssh root@smichub.org 'bash /root/bootstrap-server.sh --apply'
+> ```
+>
+> 脚本做的事和下面 1–3 步完全等价（旧目录会保留成 `SMICHUB.old.<时间戳>`）。
+> 跑完它会把 4 个 Secrets 的取值打印出来，照着填到 GitHub 即可。
+> 下面的手动步骤保留作为参考/排错用。
+
 ### 1. 环境变量文件 `/etc/smichub.env`
 
 ```bash
