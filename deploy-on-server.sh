@@ -167,6 +167,12 @@ step "8/9 收集静态文件"
 step "9/9 修正权限并重启服务"
 mkdir -p media uploads staticfiles
 if id -u www-data >/dev/null 2>&1; then
+  # 项目目录必须对 www-data 可写：SQLite 写事务需要在目录里创建 journal 文件。
+  # 目录是 root:root 时读页面正常，但登录/注册/发帖这些写操作会 500
+  # （attempt to write a readonly database），而且 gunicorn 默认吞掉 worker 的
+  # stderr，日志里看不到 traceback。重新 git clone 出来的目录就是这个坑。
+  chown root:www-data "$PROJECT_DIR" 2>/dev/null || true
+  chmod 775 "$PROJECT_DIR" 2>/dev/null || true
   chown -R www-data:www-data media uploads staticfiles 2>/dev/null || warn "chown media/uploads/staticfiles 失败（可忽略）"
   chown www-data:www-data "$DB_FILE" 2>/dev/null || true
   chmod 664 "$DB_FILE" 2>/dev/null || true
