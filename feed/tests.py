@@ -1,3 +1,4 @@
+import re
 from django.contrib.admin.sites import AdminSite
 from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.urls import reverse
@@ -108,6 +109,20 @@ class PostModerationViewTests(TestCase):
         self.client.force_login(self.author)
         self.assertContains(self.client.get(reverse("feed:profile")), "Verifying post")
         self.assertContains(self.client.get(reverse("feed:user_post", args=[post.id])), "Verifying post")
+
+    def test_mobile_navigation_has_five_items_in_requested_order(self):
+        response = self.client.get(reverse("feed:home"))
+        html = response.content.decode()
+        nav = html.split('<nav class="bottom-nav" aria-label="Mobile navigation">', 1)[1]
+        nav = nav.split("</nav>", 1)[0]
+        labels = re.findall(r'<span class="bottom-nav-label">(.*?)</span>', nav)
+
+        self.assertEqual(
+            labels,
+            ["Home", "StuCo News", "New Post", "Notifications", "Profile"],
+        )
+        self.assertContains(response, "House Standings")
+        self.assertContains(response, "CC · Charity Club")
 
 
 class StucoNewsNotificationTests(TestCase):
