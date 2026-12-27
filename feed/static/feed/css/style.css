@@ -772,6 +772,10 @@ select:focus {
 }
 
 @media (max-width: 820px) {
+    .app-container > .main-content {
+        min-width: 0;
+    }
+
     .main-nav {
         gap: 12px;
     }
@@ -1462,12 +1466,19 @@ select:focus {
     grid-template-columns: 1fr 340px;
     gap: 28px;
     align-items: start;
+    min-width: 0;
 }
 
 .charity-left {
     display: flex;
     flex-direction: column;
     gap: 28px;
+    min-width: 0;
+}
+
+.charity-right,
+.charity-section {
+    min-width: 0;
 }
 
 .charity-section {
@@ -1679,7 +1690,7 @@ select:focus {
 /* Responsive */
 @media (max-width: 1024px) {
     .charity-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
     
     .voting-section {
