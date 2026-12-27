@@ -23,7 +23,7 @@
         <!-- Post list -->
         <div class="post-list">
             {% for post in posts %}
-                {% if post.verified %}
+                {% if post.moderation_status == "approved" %}
                     <a href="{% url 'feed:user_post' post.id %}">
                         <article class="post-card"
                             {% if post.author.is_teacher %}

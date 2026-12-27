@@ -8,6 +8,7 @@ from django.core.exceptions import PermissionDenied
 from django.views.decorators.http import require_POST
 from django.db.models import Q
 from .forms import CustomUserForm
+from .moderation import is_post_approved
 
 
 def create_notification(recipient, actor, notification_type, post=None, message=""):
@@ -26,7 +27,9 @@ def create_notification(recipient, actor, notification_type, post=None, message=
 def home(request):
     query = request.GET.get('q' , '').strip()
     selected_category = request.GET.get('category', '').strip()
-    posts = Post.objects.select_related("author").prefetch_related("comments__author").filter(verified=True).order_by('-created_at')
+    posts = Post.objects.select_related("author").prefetch_related("comments__author").filter(
+        moderation_status=Post.MODERATION_APPROVED
+    ).order_by('-created_at')
     if query:
         posts = posts.filter(
             Q(title__icontains=query) | Q(body__icontains=query) | Q(author__username__icontains=query)
@@ -51,6 +54,11 @@ def about(request):
 
 def user_post(request, post_id):
     post = get_object_or_404(Post.objects.select_related("author").prefetch_related("comments__author"), id=post_id)
+    if (
+        post.moderation_status != Post.MODERATION_APPROVED
+        and request.user != post.author
+    ):
+        return HttpResponse(status=404)
 
     context = {
         'post': post,
@@ -75,19 +83,26 @@ def create_post(request):
             post = form.save(commit=False)
             post.author = request.user
             post.save()
-            # Let everyone else know a new post was published.
-            others = CustomUser.objects.exclude(pk=request.user.pk)
-            Notification.objects.bulk_create([
-                Notification(
-                    recipient=user,
-                    actor=request.user,
-                    notification_type='new_post',
-                    post=post,
-                    message=f"{request.user.username} shared a new post: {post.title}",
-                )
-                for user in others
-            ])
-            return redirect('feed:home')
+            post.moderation_status = (
+                Post.MODERATION_APPROVED
+                if is_post_approved(post.title, post.body)
+                else Post.MODERATION_UNAPPROVED
+            )
+            post.save(update_fields=["moderation_status"])
+            if post.moderation_status == Post.MODERATION_APPROVED:
+                others = CustomUser.objects.exclude(pk=request.user.pk)
+                Notification.objects.bulk_create([
+                    Notification(
+                        recipient=user,
+                        actor=request.user,
+                        notification_type='new_post',
+                        post=post,
+                        message=f"{request.user.username} shared a new post: {post.title}",
+                    )
+                    for user in others
+                ])
+                return redirect('feed:home')
+            return redirect('feed:profile')
     else:
         form = PostForm()
     return render(request, 'feed/create_post.html', {'form': form})
@@ -98,13 +113,18 @@ def delete_post(request, post_id):
     post = get_object_or_404(Post, id=post_id)
     if request.user != post.author:
         raise PermissionDenied("You do not have permission to delete this post.")
+    was_approved = post.moderation_status == Post.MODERATION_APPROVED
     post.delete()
-    return redirect('feed:home')
+    return redirect('feed:home' if was_approved else 'feed:profile')
 
 @login_required
 @require_POST
 def create_comment(request, post_id):
-    post = get_object_or_404(Post, id=post_id)
+    post = get_object_or_404(
+        Post,
+        id=post_id,
+        moderation_status=Post.MODERATION_APPROVED,
+    )
     form = CommentsForm(request.POST)
     if form.is_valid():
         comment = form.save(commit=False)
@@ -123,7 +143,11 @@ def create_comment(request, post_id):
 @login_required
 @require_POST
 def like_post(request, post_id):
-    post = get_object_or_404(Post, id=post_id)
+    post = get_object_or_404(
+        Post,
+        id=post_id,
+        moderation_status=Post.MODERATION_APPROVED,
+    )
     if request.user in post.likes.all():
         post.likes.remove(request.user)
     else:
@@ -310,7 +334,10 @@ def like_price(request, price_id):
 
 def view_profile(request, username):
     user = get_object_or_404(CustomUser, username=username)
-    posts = Post.objects.filter(author=user).order_by('-created_at')
+    posts = Post.objects.filter(
+        author=user,
+        moderation_status=Post.MODERATION_APPROVED,
+    ).order_by('-created_at')
     context = {
         'profile_user': user,
         'posts': posts,

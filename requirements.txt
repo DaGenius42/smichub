@@ -10,6 +10,7 @@ uvicorn
 requests
 resend[async]
 # For Model
-scikit-learn
+scikit-learn==1.9.1
+joblib
 pandas
 numpy

@@ -6,14 +6,17 @@
 <section class="form-card narrow-card">
     <p class="eyebrow">A place to share your thoughts</p>
     <h1>Write your post here...</h1>
+    <p id="moderation-status" class="moderation-status moderation-status--pending" role="status" hidden>
+        Verifying post
+    </p>
 
-    <form class="stacked-form" method="post" enctype="multipart/form-data">
+    <form id="create-post-form" class="stacked-form" method="post" enctype="multipart/form-data">
     <!-- multipart for text and other file uploads-->
         {% csrf_token %}
         {{ form.as_p }}
 
         <div class="form-actions">
-            <button class="button" type="submit">
+            <button id="share-post-button" class="button" type="submit">
                 Share post
             </button>
             <a class="text-action" href="{% url 'feed:home' %}">
@@ -22,4 +25,13 @@
         </div>
     </form>
 </section>
+<script>
+    const createPostForm = document.getElementById("create-post-form");
+    createPostForm.addEventListener("submit", () => {
+        document.getElementById("moderation-status").hidden = false;
+        const submitButton = document.getElementById("share-post-button");
+        submitButton.disabled = true;
+        submitButton.textContent = "Verifying post...";
+    });
+</script>
 {% endblock %}

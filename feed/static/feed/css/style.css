@@ -339,6 +339,25 @@ select:focus {
 .category-project { background: #eaf2ff; color: #1d5fad; }
 .category-discussion { background: #f1ecff; color: #6642b8; }
 
+.moderation-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 800;
+}
+
+.moderation-status--pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.moderation-status--unapproved {
+    background: #fee2e2;
+    color: #b42318;
+}
+
 .post-title {
     margin: 14px 0 7px;
     font-size: 1.28rem;

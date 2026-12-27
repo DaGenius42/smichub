@@ -1,9 +1,113 @@
 from django.contrib.admin.sites import AdminSite
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.urls import reverse
+from unittest.mock import patch
 
 from .admin import NewsAdmin
-from .models import CustomUser, News, Notification, UserNotificationSetting
+from .models import CustomUser, News, Notification, Post, UserNotificationSetting
+from .moderation import is_post_approved
+
+
+class PostModerationModelTests(SimpleTestCase):
+    def test_classifier_approves_non_toxic_text(self):
+        self.assertTrue(is_post_approved("Good morning", "Have a great day, everyone."))
+
+    def test_classifier_rejects_toxic_text(self):
+        self.assertFalse(is_post_approved("Message", "I hate you, go away."))
+
+
+class PostModerationViewTests(TestCase):
+    def setUp(self):
+        self.author = CustomUser.objects.create_user(
+            username="post_author",
+            email="post_author@bjsmicschool.com",
+            password="pw-Test-12345",
+        )
+        self.reader = CustomUser.objects.create_user(
+            username="post_reader",
+            email="post_reader@bjsmicschool.com",
+            password="pw-Test-12345",
+        )
+        self.client.force_login(self.author)
+
+    def submit_post(self, title="Moderated post", body="A post body"):
+        return self.client.post(
+            reverse("feed:create_post"),
+            {"category": "discussion", "title": title, "body": body},
+        )
+
+    @patch("feed.views.is_post_approved", return_value=True)
+    def test_approved_post_is_published_and_notifies_users(self, moderate):
+        response = self.submit_post()
+
+        post = Post.objects.get(title="Moderated post")
+        self.assertEqual(post.moderation_status, Post.MODERATION_APPROVED)
+        self.assertRedirects(response, reverse("feed:home"))
+        self.assertTrue(Notification.objects.filter(recipient=self.reader, post=post).exists())
+
+    @patch("feed.views.is_post_approved", return_value=False)
+    def test_unapproved_post_is_private_and_author_can_delete_it(self, moderate):
+        response = self.submit_post()
+        post = Post.objects.get(title="Moderated post")
+
+        self.assertRedirects(response, reverse("feed:profile"))
+        self.assertEqual(post.moderation_status, Post.MODERATION_UNAPPROVED)
+        self.assertFalse(Notification.objects.filter(post=post).exists())
+
+        self.client.force_login(self.reader)
+        self.assertNotContains(self.client.get(reverse("feed:home")), post.title)
+        self.assertNotContains(
+            self.client.get(reverse("feed:view_profile", args=[self.author.username])),
+            post.title,
+        )
+        self.assertEqual(
+            self.client.get(reverse("feed:user_post", args=[post.id])).status_code,
+            404,
+        )
+
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get(reverse("feed:profile")), "Post Unapproved")
+        self.assertContains(self.client.get(reverse("feed:user_post", args=[post.id])), "Post Unapproved")
+        self.assertRedirects(
+            self.client.post(reverse("feed:delete_post", args=[post.id])),
+            reverse("feed:profile"),
+        )
+        self.assertFalse(Post.objects.filter(pk=post.pk).exists())
+
+    @patch("feed.views.is_post_approved", return_value=False)
+    def test_unapproved_post_cannot_be_liked_or_commented(self, moderate):
+        self.submit_post()
+        post = Post.objects.get(title="Moderated post")
+
+        self.assertEqual(
+            self.client.post(reverse("feed:like_post", args=[post.id])).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse("feed:create_comment", args=[post.id]),
+                {"body": "A reply"},
+            ).status_code,
+            404,
+        )
+
+    def test_pending_post_is_visible_only_to_its_author(self):
+        post = Post.objects.create(
+            author=self.author,
+            title="Pending post",
+            body="Still verifying",
+            moderation_status=Post.MODERATION_PENDING,
+        )
+
+        self.client.force_login(self.reader)
+        self.assertEqual(
+            self.client.get(reverse("feed:user_post", args=[post.id])).status_code,
+            404,
+        )
+
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get(reverse("feed:profile")), "Verifying post")
+        self.assertContains(self.client.get(reverse("feed:user_post", args=[post.id])), "Verifying post")
 
 
 class StucoNewsNotificationTests(TestCase):

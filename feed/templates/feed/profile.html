@@ -40,6 +40,11 @@
                             <span class="category-pill category-{{ post.category }}">
                                 {{ post.category|upper }}
                             </span>
+                            {% if post.moderation_status == "pending" %}
+                                <span class="moderation-status moderation-status--pending">Verifying post</span>
+                            {% elif post.moderation_status == "unapproved" %}
+                                <span class="moderation-status moderation-status--unapproved">Post Unapproved</span>
+                            {% endif %}
                             <span class="muted">{{ post.created_at|date:"M j, Y · H:i" }}</span>
                         </div>
 

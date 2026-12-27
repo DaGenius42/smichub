@@ -37,6 +37,15 @@ class CustomUser(AbstractUser):
     )
 
 class Post(models.Model):
+    MODERATION_PENDING = "pending"
+    MODERATION_APPROVED = "approved"
+    MODERATION_UNAPPROVED = "unapproved"
+    MODERATION_STATUS_CHOICES = [
+        (MODERATION_PENDING, "Verifying post"),
+        (MODERATION_APPROVED, "Approved"),
+        (MODERATION_UNAPPROVED, "Post Unapproved"),
+    ]
+
     CATEGORY_CHOICES = [
         ("question", "Question"),
         ("resource", "Resource"),
@@ -66,7 +75,11 @@ class Post(models.Model):
 
     file_attached = models.FileField(upload_to='uploads/', blank=True, null=True)
 
-    verified = models.BooleanField(default=True, help_text="post verified by admin")
+    moderation_status = models.CharField(
+        max_length=12,
+        choices=MODERATION_STATUS_CHOICES,
+        default=MODERATION_PENDING,
+    )
 
     def like_count(self):
         return self.likes.count()
