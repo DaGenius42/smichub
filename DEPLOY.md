@@ -180,6 +180,7 @@ Actions → Deploy to production → **Run workflow** → 绿勾即完成。
 | `sqlite3: command not found` | 服务器没装 sqlite3 | `apt update && apt install -y sqlite3` |
 | `systemctl: Unit smichub.service not found` | systemd 服务名不对 | `systemctl list-units --type=service \| grep smichub` 核对，必要时改脚本里的 `SERVICE` |
 | `attempt to write a readonly database` | `db.sqlite3` 属主/权限不对 | `chown www-data:www-data db.sqlite3 && chmod 664 db.sqlite3` |
+| 读页面正常，登录 / 注册 / 发帖后 500，`journalctl -u smichub` 里**没有 traceback** | 项目目录不是 `www-data` 可写（重新 `git clone` 后是 `root:root 755`），SQLite 写事务建不了 journal 文件；gunicorn 默认把 worker 的 stderr 丢进 `/dev/null`，所以看不到堆栈 | `chown root:www-data /var/www/SMICHUB && chmod 775 /var/www/SMICHUB`，然后 `systemctl restart smichub`。部署脚本 9/9 步会自动修正 |
 | 部署绿勾，但网站 502 | gunicorn 没起来 / nginx 反代挂了 | 服务器上 `systemctl status smichub`、`journalctl -u smichub -n 100` |
 | 公网健康检查红叉 | nginx / 证书 / DNS / 防火墙 | `curl -I https://smichub.org`，看 `systemctl status nginx` |
 | `pip install` 失败提示 Django 6.0.x 需要更高 Python | 服务器 Python < 3.12 | 升级系统 Python 或调整 `requirements.txt` 的 Django 版本 |
@@ -188,6 +189,10 @@ Actions → Deploy to production → **Run workflow** → 绿勾即完成。
 - Actions 里：本次运行的每一步输出。
 - 服务器上：`journalctl -u smichub -n 200`、`journalctl -u smichub-notify -n 200`、
   `/var/log/nginx/error.log`。
+
+> 注意：gunicorn 默认不转发 worker 的 stderr，Django 的 500 堆栈会直接进 `/dev/null`。
+> 排查线上 500 时给 `ExecStart` 加上 `--capture-output`，堆栈才会出现在 `journalctl -u smichub` 里：
+> `ExecStart=/var/www/SMICHUB/venv/bin/gunicorn --capture-output --workers 1 ...`，改完 `systemctl daemon-reload && systemctl restart smichub`。
 
 ## 五、回滚
 

@@ -242,6 +242,14 @@ if (( APPLY )) && [[ ! -x "$PROJECT_DIR/venv/bin/python" ]]; then
   ok "venv 已创建"
 fi
 
+# 目录权限：SQLite 写事务需要在项目目录里创建 journal 文件，目录必须对 www-data 可写，
+# 否则读页面正常、登录/注册/发帖等写操作会 500（attempt to write a readonly database）。
+if (( APPLY )) && id -u www-data >/dev/null 2>&1; then
+  chown root:www-data "$PROJECT_DIR" 2>/dev/null || true
+  chmod 775 "$PROJECT_DIR" 2>/dev/null || true
+  ok "目录权限已修正为 root:www-data 775"
+fi
+
 # ---------------------------------------------------------------- 6. 部署密钥
 step "6/7 生成部署密钥"
 act mkdir -p "$(dirname "$KEY_FILE")"
