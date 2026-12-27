@@ -2,8 +2,9 @@ from django.shortcuts import redirect, render, get_object_or_404
 from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
-from .models import Post, News, House, Comments, CustomUser, Vote, Price, Notification, CharitySlot
-from .forms import PostForm, CommentsForm, ProfileForm, VoteForm
+from django.contrib import messages
+from .models import Post, News, House, Comments, CustomUser, Vote, Price, Notification, CharitySlot, UserNotificationSetting
+from .forms import PostForm, CommentsForm, ProfileForm, VoteForm, NotificationSettingsForm
 from django.core.exceptions import PermissionDenied 
 from django.views.decorators.http import require_POST
 from django.db.models import Q
@@ -11,10 +12,24 @@ from .forms import CustomUserForm
 from .moderation import is_post_approved
 
 
+NOTIFICATION_PREFERENCE_FIELDS = {
+    'new_post': 'notify_new_post',
+    'stuco_news': 'notify_stuco_news',
+    'like': 'notify_like',
+    'comment': 'notify_comment',
+    'house_point': 'notify_house_point',
+}
+
+
 def create_notification(recipient, actor, notification_type, post=None, message=""):
-    """Create a notification unless the recipient is the actor themselves."""
+    """Create a notification when the recipient has opted into its type."""
     if recipient is None or recipient == actor:
         return
+    preference_field = NOTIFICATION_PREFERENCE_FIELDS.get(notification_type)
+    if preference_field:
+        setting = UserNotificationSetting.objects.filter(user=recipient).first()
+        if setting is not None and not getattr(setting, preference_field):
+            return
     Notification.objects.create(
         recipient=recipient,
         actor=actor,
@@ -90,7 +105,12 @@ def create_post(request):
             )
             post.save(update_fields=["moderation_status"])
             if post.moderation_status == Post.MODERATION_APPROVED:
-                others = CustomUser.objects.exclude(pk=request.user.pk)
+                opted_out = UserNotificationSetting.objects.filter(
+                    notify_new_post=False
+                ).values('user_id')
+                others = CustomUser.objects.exclude(pk=request.user.pk).exclude(
+                    pk__in=opted_out
+                )
                 Notification.objects.bulk_create([
                     Notification(
                         recipient=user,
@@ -206,6 +226,21 @@ def edit_profile(request):
     else:
         form = ProfileForm(instance=request.user)
     return render(request, 'feed/edit_profile.html', {'form': form})
+
+
+@login_required
+def notification_settings(request):
+    setting, _ = UserNotificationSetting.objects.get_or_create(user=request.user)
+    if request.method == 'POST':
+        form = NotificationSettingsForm(request.POST, instance=setting)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Notification settings saved.')
+            return redirect('feed:settings')
+    else:
+        form = NotificationSettingsForm(instance=setting)
+    return render(request, 'feed/settings.html', {'form': form})
+
 
 @login_required
 def stuco(request):

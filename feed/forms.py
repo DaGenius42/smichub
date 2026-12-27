@@ -3,6 +3,7 @@ from .models import Post
 from .models import Comments
 from .models import CustomUser
 from .models import Vote
+from .models import UserNotificationSetting
 
 class CustomUserForm(forms.ModelForm):
     
@@ -91,4 +92,40 @@ class VoteForm(forms.ModelForm):
         fields = ['body']
         widgets = {
             'body': forms.Textarea(attrs={'placeholder': 'Write your vote here...', 'rows': 2}),
+        }
+
+
+class NotificationSettingsForm(forms.ModelForm):
+    class Meta:
+        model = UserNotificationSetting
+        fields = [
+            'notify_like',
+            'notify_comment',
+            'notify_new_post',
+            'notify_stuco_news',
+            'notify_house_point',
+        ]
+        labels = {
+            'notify_like': 'Likes',
+            'notify_comment': 'Comments',
+            'notify_new_post': 'New posts',
+            'notify_stuco_news': 'StuCo News',
+            'notify_house_point': 'House points',
+        }
+        help_texts = {
+            'notify_like': 'When someone likes one of your posts.',
+            'notify_comment': 'When someone comments on one of your posts.',
+            'notify_new_post': 'When someone shares a new post.',
+            'notify_stuco_news': 'When new StuCo News is published.',
+            'notify_house_point': 'House point notifications are not currently generated.',
+        }
+        widgets = {
+            field: forms.CheckboxInput(attrs={'class': 'settings-switch-input'})
+            for field in (
+                'notify_like',
+                'notify_comment',
+                'notify_new_post',
+                'notify_stuco_news',
+                'notify_house_point',
+            )
         }

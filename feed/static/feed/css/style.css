@@ -1731,6 +1731,202 @@ select:focus {
         padding: 10px 12px;
     }
 }
+
+.settings-page {
+    width: min(100%, 760px);
+    margin: 0 auto;
+    color: #182033;
+}
+
+.settings-header {
+    margin: 8px 0 24px;
+}
+
+.settings-eyebrow {
+    margin-bottom: 6px;
+    color: #4f46e5;
+    font-size: 0.78rem;
+    font-weight: 750;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.settings-header h1 {
+    margin: 0 0 8px;
+    font-size: clamp(1.7rem, 5vw, 2.2rem);
+}
+
+.settings-header > p:last-child,
+.settings-account-actions > p {
+    color: #647084;
+}
+
+.settings-card,
+.settings-account-actions {
+    overflow: hidden;
+    border: 1px solid #e4e7ef;
+    border-radius: 18px;
+    background: #ffffff;
+    box-shadow: 0 8px 24px rgba(24, 32, 51, 0.05);
+}
+
+.settings-card {
+    padding: 22px 24px 18px;
+}
+
+.settings-card h2,
+.settings-account-actions h2 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 18px 0;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.settings-copy {
+    min-width: 0;
+}
+
+.settings-copy label {
+    display: block;
+    color: #182033;
+    font-weight: 650;
+}
+
+.settings-copy p {
+    margin: 4px 0 0;
+    color: #6b7280;
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+.settings-switch {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    cursor: pointer;
+}
+
+.settings-switch-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+}
+
+.settings-switch-track {
+    position: relative;
+    display: block;
+    width: 52px;
+    height: 32px;
+    border-radius: 999px;
+    background: #cbd1dc;
+    transition: background-color 160ms ease;
+}
+
+.settings-switch-track::before {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(24, 32, 51, 0.24);
+    content: "";
+    transition: transform 160ms ease;
+}
+
+.settings-switch-input:checked + .settings-switch-track {
+    background: #4f46e5;
+}
+
+.settings-switch-input:checked + .settings-switch-track::before {
+    transform: translateX(20px);
+}
+
+.settings-switch-input:focus-visible + .settings-switch-track {
+    outline: 3px solid rgba(79, 70, 229, 0.3);
+    outline-offset: 3px;
+}
+
+.settings-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 18px;
+}
+
+.settings-save,
+.settings-logout {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 11px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.settings-save {
+    background: #4f46e5;
+    color: #ffffff;
+}
+
+.settings-save:hover {
+    background: #4338ca;
+}
+
+.settings-account-actions {
+    margin-top: 24px;
+    padding: 20px 24px;
+}
+
+.settings-account-actions > p {
+    margin: 6px 0 16px;
+    font-size: 0.9rem;
+}
+
+.settings-logout {
+    border: 1px solid #fecaca;
+    background: #fff7f7;
+    color: #b42318;
+}
+
+.settings-logout:hover {
+    background: #feecec;
+}
+
+.settings-success {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border: 1px solid #bbf7d0;
+    border-radius: 12px;
+    background: #f0fdf4;
+    color: #166534;
+}
+
+@media (max-width: 480px) {
+    .settings-card,
+    .settings-account-actions {
+        padding-right: 16px;
+        padding-left: 16px;
+        border-radius: 14px;
+    }
+
+    .settings-row {
+        gap: 12px;
+    }
+}
 /* Product item with like button */
 /* Product item with like button */
 .product-item {

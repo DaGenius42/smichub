@@ -14,8 +14,8 @@ def on_new_comment(sender, instance, created, **kwargs):
         # Don’t send email if user comments on their own post
         if comment.author != post.author:
 
-            # Check user notification setting (UserNotificationSetting)
-            if hasattr(post.author, "notify_setting") and post.author.notify_setting.notify_comment:
+            setting = UserNotificationSetting.objects.filter(user=post.author).first()
+            if setting is None or setting.notify_comment:
                 trigger_email_notify(
                     to_email=post.author.email,
                     subject="Griffin Hub: Someone commented your post",

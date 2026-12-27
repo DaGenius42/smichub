@@ -123,6 +123,7 @@ class PostModerationViewTests(TestCase):
         )
         self.assertContains(response, "House Standings")
         self.assertContains(response, "CC · Charity Club")
+        self.assertContains(response, reverse("feed:settings"))
 
 
 class StucoNewsNotificationTests(TestCase):
@@ -198,5 +199,103 @@ class StucoNewsNotificationTests(TestCase):
 
         self.assertContains(response, "New StuCo news: Spirit week")
         self.assertContains(response, reverse("feed:news_post", args=[news.id]))
+
+
+class NotificationSettingsTests(TestCase):
+    def setUp(self):
+        self.owner = CustomUser.objects.create_user(
+            username="settings_owner",
+            email="settings_owner@bjsmicschool.com",
+            password="pw-Test-12345",
+        )
+        self.actor = CustomUser.objects.create_user(
+            username="settings_actor",
+            email="settings_actor@bjsmicschool.com",
+            password="pw-Test-12345",
+        )
+        self.post = Post.objects.create(
+            author=self.owner,
+            title="A post",
+            body="Post body",
+            moderation_status=Post.MODERATION_APPROVED,
+        )
+        self.client.force_login(self.owner)
+
+    def test_settings_page_creates_defaults_and_saves_preferences(self):
+        response = self.client.get(reverse("feed:settings"))
+
+        self.assertEqual(response.status_code, 200)
+        setting = UserNotificationSetting.objects.get(user=self.owner)
+        self.assertTrue(setting.notify_comment)
+        self.assertContains(response, "Notification settings")
+        self.assertContains(response, "House points")
+        self.assertContains(response, "Log out")
+
+        response = self.client.post(
+            reverse("feed:settings"),
+            {"notify_comment": "on", "notify_stuco_news": "on"},
+        )
+
+        self.assertRedirects(response, reverse("feed:settings"))
+        setting.refresh_from_db()
+        self.assertFalse(setting.notify_like)
+        self.assertTrue(setting.notify_comment)
+        self.assertFalse(setting.notify_new_post)
+        self.assertTrue(setting.notify_stuco_news)
+        self.assertFalse(setting.notify_house_point)
+
+    def test_muted_comment_and_like_do_not_create_notifications(self):
+        UserNotificationSetting.objects.create(
+            user=self.owner,
+            notify_comment=False,
+            notify_like=False,
+        )
+        self.client.force_login(self.actor)
+
+        with patch("feed.signals.trigger_email_notify") as send_email:
+            response = self.client.post(
+                reverse("feed:create_comment", args=[self.post.id]),
+                {"body": "A new comment"},
+            )
+
+        self.assertRedirects(response, reverse("feed:user_post", args=[self.post.id]))
+        self.assertFalse(
+            Notification.objects.filter(
+                recipient=self.owner,
+                notification_type="comment",
+            ).exists()
+        )
+        send_email.assert_not_called()
+
+        response = self.client.post(reverse("feed:like_post", args=[self.post.id]))
+
+        self.assertRedirects(response, reverse("feed:user_post", args=[self.post.id]))
+        self.assertFalse(
+            Notification.objects.filter(
+                recipient=self.owner,
+                notification_type="like",
+            ).exists()
+        )
+
+    @patch("feed.views.is_post_approved", return_value=True)
+    def test_new_post_notifications_respect_recipient_preference(self, moderate):
+        UserNotificationSetting.objects.create(
+            user=self.owner,
+            notify_new_post=False,
+        )
+        self.client.force_login(self.actor)
+
+        response = self.client.post(
+            reverse("feed:create_post"),
+            {"category": "discussion", "title": "Another post", "body": "Post body"},
+        )
+
+        self.assertRedirects(response, reverse("feed:home"))
+        self.assertFalse(
+            Notification.objects.filter(
+                recipient=self.owner,
+                notification_type="new_post",
+            ).exists()
+        )
 
 

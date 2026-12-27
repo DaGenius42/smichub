@@ -83,6 +83,11 @@
             background: rgba(0, 0, 0, 0.04);
         }
 
+        .main-nav a.active {
+            color: #3930bd;
+            background: #f1f3ff;
+        }
+
         .main-nav .muted {
             color: #718096;
             font-size: 0.9rem;
@@ -852,6 +857,7 @@
                 <a href="{% url 'feed:home' %}">Explore</a>
 
                 {% if user.is_authenticated %}
+                    <a href="{% url 'feed:settings' %}" class="{% if request.resolver_match.url_name == 'settings' %}active{% endif %}">Settings</a>
                     <a href="{% url 'feed:notifications' %}" class="nav-bell{% if request.resolver_match.url_name == 'notifications' %} active{% endif %}" title="Notifications" aria-label="Notifications">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                         {% if unread_notifications_count %}
@@ -887,6 +893,8 @@
                     <a class="mobile-menu-link{% if request.resolver_match.url_name == 'cc' %} active{% endif %}"
                        href="{% url 'feed:cc' %}">CC · Charity Club</a>
                     {% if user.is_authenticated %}
+                        <a class="mobile-menu-link{% if request.resolver_match.url_name == 'settings' %} active{% endif %}"
+                           href="{% url 'feed:settings' %}">Settings</a>
                         <form action="{% url 'accounts:logout' %}" method="post">
                             {% csrf_token %}
                             <button type="submit">Log out</button>

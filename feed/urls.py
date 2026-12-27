@@ -15,6 +15,7 @@ urlpatterns = [
     path('profile/', views.profile, name='profile'),
     path('profile/edit/', views.edit_profile, name='edit_profile'),
     path('profile/<str:username>/', views.view_profile, name='view_profile'),
+    path('settings/', views.notification_settings, name='settings'),
     path('users/search/', views.search_users, name='search_users'),
     path('accounts/signup/', views.signup, name='signup'),
     path('cc/', views.cc, name='cc'),

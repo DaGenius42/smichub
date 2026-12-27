@@ -1,0 +1,48 @@
+{% extends "base-after-login.html" %}
+
+{% block title %}Settings · Griffin Hub{% endblock %}
+
+{% block content %}
+<section class="settings-page" aria-labelledby="settings-title">
+    <header class="settings-header">
+        <p class="settings-eyebrow">Your account</p>
+        <h1 id="settings-title">Settings</h1>
+        <p>Choose which activity notifications you want to receive.</p>
+    </header>
+
+    {% if messages %}
+        {% for message in messages %}
+            <p class="settings-success" role="status">{{ message }}</p>
+        {% endfor %}
+    {% endif %}
+
+    <form class="settings-card" method="post">
+        {% csrf_token %}
+        <h2>Notification settings</h2>
+        {% for field in form %}
+            <div class="settings-row">
+                <div class="settings-copy">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    <p>{{ field.help_text }}</p>
+                </div>
+                <label class="settings-switch" for="{{ field.id_for_label }}">
+                    {{ field }}
+                    <span class="settings-switch-track" aria-hidden="true"></span>
+                </label>
+            </div>
+        {% endfor %}
+        <div class="settings-actions">
+            <button class="settings-save" type="submit">Save settings</button>
+        </div>
+    </form>
+
+    <section class="settings-account-actions" aria-label="Account actions">
+        <h2>Account</h2>
+        <p>Sign out of Griffin Hub on this device.</p>
+        <form action="{% url 'accounts:logout' %}" method="post">
+            {% csrf_token %}
+            <button class="settings-logout" type="submit">Log out</button>
+        </form>
+    </section>
+</section>
+{% endblock %}
